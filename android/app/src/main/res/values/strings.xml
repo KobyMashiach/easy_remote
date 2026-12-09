@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_list_name">רשימת מכשירים</string>
+    <string name="widget_list_description">הפעלה וכיבוי מהירים של עד 8 מכשירים</string>
+    <string name="widget_list_title">המכשירים שלי</string>
+    <string name="widget_grid_name">רשת מכשירים</string>
+    <string name="widget_grid_description">כרטיסים גדולים להפעלה בנגיעה אחת</string>
+    <string name="widget_boiler_name">בוילר</string>
+    <string name="widget_boiler_description">טיימר לבוילר עם כיבוי אוטומטי</string>
+    <string name="widget_boiler_remaining">נותר</string>
+    <string name="widget_boiler_preset">%1$dM</string>
+    <string name="widget_boiler_empty">בחרו בוילר באפליקציה כדי להציג אותו כאן</string>
+    <string name="widget_empty">פתחו את האפליקציה כדי לבחור מכשירים</string>
+    <string name="widget_state_on">פועל</string>
+    <string name="widget_state_off">כבוי</string>
+    <string name="widget_state_unavailable">לא זמין</string>
+    <string name="widget_open_device">פתיחה באפליקציה</string>
+</resources>

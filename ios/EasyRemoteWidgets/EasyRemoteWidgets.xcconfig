@@ -1,0 +1,2 @@
+// Pulls FLUTTER_BUILD_NAME / FLUTTER_BUILD_NUMBER so the extension's version matches Runner.
+#include? "../Flutter/Generated.xcconfig"
