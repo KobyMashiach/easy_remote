@@ -15,4 +15,9 @@
     <string name="widget_state_off">כבוי</string>
     <string name="widget_state_unavailable">לא זמין</string>
     <string name="widget_open_device">פתיחה באפליקציה</string>
+    <string name="widget_settings_title">מראה הווידג׳ט</string>
+    <string name="widget_theme_light">בהיר</string>
+    <string name="widget_theme_dark">כהה</string>
+    <string name="widget_theme_system">לפי המכשיר</string>
+    <string name="widget_settings_save">שמירה</string>
 </resources>

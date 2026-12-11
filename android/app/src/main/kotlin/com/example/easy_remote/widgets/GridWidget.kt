@@ -31,7 +31,6 @@ import androidx.glance.layout.size
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
-import androidx.glance.unit.ColorProvider
 import com.example.easy_remote.R
 import es.antonborri.home_widget.HomeWidgetGlanceState
 import es.antonborri.home_widget.HomeWidgetGlanceStateDefinition
@@ -39,15 +38,23 @@ import es.antonborri.home_widget.HomeWidgetGlanceWidgetReceiver
 
 class GridWidgetReceiver : HomeWidgetGlanceWidgetReceiver<GridWidget>() {
     override val glanceAppWidget = GridWidget()
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        WidgetStore.clearThemes(context, appWidgetIds)
+        super.onDeleted(context, appWidgetIds)
+    }
 }
 
 class GridWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = HomeWidgetGlanceStateDefinition()
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val appWidgetId = appWidgetIdOf(context, id)
         provideContent {
             val prefs = currentState<HomeWidgetGlanceState>().preferences
-            GridContent(WidgetStore.devices(prefs, WidgetStore.KEY_GRID, limit = 6), WidgetStore.backend(prefs))
+            WidgetThemed(prefs, appWidgetId) {
+                GridContent(WidgetStore.devices(prefs, WidgetStore.KEY_GRID, limit = 6), WidgetStore.backend(prefs))
+            }
         }
     }
 }
@@ -102,7 +109,7 @@ private fun GridCard(device: WidgetDevice, backend: Backend) {
                     provider = ImageProvider(R.drawable.ic_widget_open),
                     contentDescription = context.getString(R.string.widget_open_device),
                     modifier = GlanceModifier.size(16.dp),
-                    colorFilter = ColorFilter.tint(ColorProvider(WidgetColors.SecondaryText)),
+                    colorFilter = ColorFilter.tint(WidgetColors.SecondaryText),
                 )
             }
         }

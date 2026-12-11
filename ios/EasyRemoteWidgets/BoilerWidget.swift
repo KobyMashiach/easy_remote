@@ -5,9 +5,10 @@ import WidgetKit
 struct BoilerEntry: TimelineEntry {
   let date: Date
   let boiler: WidgetBoiler?
+  var appearance: WidgetAppearance = .light
 }
 
-struct BoilerProvider: TimelineProvider {
+struct BoilerProvider: AppIntentTimelineProvider {
   static let sample = WidgetBoiler(
     entityId: "switch.boiler", name: "בוילר", state: "on",
     endsAt: Int64((Date().timeIntervalSince1970 + 45 * 60) * 1000), durationMs: 3_600_000)
@@ -16,26 +17,33 @@ struct BoilerProvider: TimelineProvider {
     BoilerEntry(date: Date(), boiler: Self.sample)
   }
 
-  func getSnapshot(in context: Context, completion: @escaping (BoilerEntry) -> Void) {
+  func snapshot(for configuration: WidgetAppearanceIntent, in context: Context) async
+    -> BoilerEntry
+  {
     let boiler = WidgetStore.boiler()
-    completion(BoilerEntry(date: Date(), boiler: boiler ?? (context.isPreview ? Self.sample : nil)))
+    return BoilerEntry(
+      date: Date(), boiler: boiler ?? (context.isPreview ? Self.sample : nil),
+      appearance: configuration.appearance)
   }
 
-  func getTimeline(in context: Context, completion: @escaping (Timeline<BoilerEntry>) -> Void) {
+  func timeline(for configuration: WidgetAppearanceIntent, in context: Context) async
+    -> Timeline<BoilerEntry>
+  {
     let now = Date()
+    let appearance = configuration.appearance
     let boiler = WidgetStore.boiler()
-    var entries = [BoilerEntry(date: now, boiler: boiler)]
+    var entries = [BoilerEntry(date: now, boiler: boiler, appearance: appearance)]
     if let boiler, let end = boiler.endDate, end > now {
       // One entry per minute keeps the ring fraction fresh even when the system does not
       // animate the custom ProgressViewStyle, plus one at `ends_at` to reset the widget.
       var t = now.addingTimeInterval(60)
       while t < end && entries.count < 240 {
-        entries.append(BoilerEntry(date: t, boiler: boiler))
+        entries.append(BoilerEntry(date: t, boiler: boiler, appearance: appearance))
         t = t.addingTimeInterval(60)
       }
-      entries.append(BoilerEntry(date: end, boiler: boiler))
+      entries.append(BoilerEntry(date: end, boiler: boiler, appearance: appearance))
     }
-    completion(Timeline(entries: entries, policy: .never))
+    return Timeline(entries: entries, policy: .never)
   }
 }
 
@@ -46,12 +54,13 @@ struct BoilerProvider: TimelineProvider {
 struct RingProgressStyle: ProgressViewStyle {
   let fallback: Double
   let tint: Color
+  let track: Color
   let lineWidth: CGFloat
 
   func makeBody(configuration: Configuration) -> some View {
     let fraction = configuration.fractionCompleted ?? fallback
     ZStack {
-      Circle().stroke(Palette.track, lineWidth: lineWidth)
+      Circle().stroke(track, lineWidth: lineWidth)
       Circle()
         .trim(from: 0, to: max(0, min(1, fraction)))
         .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
@@ -64,6 +73,7 @@ struct BoilerRing: View {
   let boiler: WidgetBoiler
   let date: Date
   let diameter: CGFloat
+  @Environment(\.widgetTheme) private var theme
 
   var body: some View {
     let running = boiler.isTimerRunning(at: date)
@@ -77,9 +87,10 @@ struct BoilerRing: View {
         }
         .progressViewStyle(
           RingProgressStyle(
-            fallback: boiler.remainingFraction(at: date), tint: Palette.heat, lineWidth: lineWidth))
+            fallback: boiler.remainingFraction(at: date), tint: Palette.heat, track: theme.track,
+            lineWidth: lineWidth))
       } else {
-        Circle().stroke(Palette.track, lineWidth: lineWidth)
+        Circle().stroke(theme.track, lineWidth: lineWidth)
       }
 
       VStack(spacing: 2) {
@@ -89,11 +100,11 @@ struct BoilerRing: View {
           Text("00:00:00")
             .font(.system(size: diameter * 0.15, weight: .bold, design: .rounded))
             .monospacedDigit()
-            .foregroundStyle(Palette.secondary)
+            .foregroundStyle(theme.secondary)
         }
         Text(running ? "נותר" : "ללא טיימר")
           .font(.system(size: diameter * 0.08, weight: .medium))
-          .foregroundStyle(Palette.secondary)
+          .foregroundStyle(theme.secondary)
       }
       .padding(lineWidth * 1.5)
     }
@@ -111,7 +122,7 @@ struct BoilerRing: View {
       .multilineTextAlignment(.center)
       .lineLimit(1)
       .minimumScaleFactor(0.6)
-      .foregroundStyle(Palette.text)
+      .foregroundStyle(theme.text)
       .environment(\.layoutDirection, .leftToRight)
   }
 }
@@ -120,6 +131,7 @@ struct BoilerRing: View {
 
 struct BoilerWidgetView: View {
   let entry: BoilerEntry
+  @Environment(\.widgetTheme) private var theme
   @Environment(\.widgetFamily) private var family
 
   static let presets = [30, 60, 90, 120]
@@ -136,7 +148,6 @@ struct BoilerWidgetView: View {
         EmptyWidgetView(message: "בחרו את הבוילר לווידג׳ט באפליקציה")
       }
     }
-    .easyRemoteWidgetChrome()
   }
 
   private func medium(_ boiler: WidgetBoiler) -> some View {
@@ -167,7 +178,7 @@ struct BoilerWidgetView: View {
           DeviceIcon(icon: "boiler", active: active, accent: Palette.heat, size: 28)
           Text(boiler.name)
             .font(.subheadline.weight(.bold))
-            .foregroundStyle(Palette.text)
+            .foregroundStyle(theme.text)
             .lineLimit(1)
         }
       }
@@ -180,10 +191,10 @@ struct BoilerWidgetView: View {
           Image(systemName: "power").font(.caption.weight(.bold))
           Text(active ? "פועל" : "כבוי").font(.caption.weight(.bold))
         }
-        .foregroundStyle(active ? .white : Palette.secondary)
+        .foregroundStyle(active ? .white : theme.secondary)
         .padding(.horizontal, 10)
         .frame(height: 28)
-        .background(Capsule().fill(active ? Palette.heat : Palette.card))
+        .background(Capsule().fill(active ? Palette.heat : theme.card))
       }
     }
   }
@@ -205,7 +216,7 @@ struct BoilerWidgetView: View {
                 .foregroundStyle(Palette.heat)
                 .frame(maxWidth: .infinity)
                 .frame(height: 30)
-                .background(Capsule().fill(Palette.card))
+                .background(Capsule().fill(theme.card))
                 .environment(\.layoutDirection, .leftToRight)
             }
           }
@@ -217,8 +228,10 @@ struct BoilerWidgetView: View {
 
 struct BoilerWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: WidgetKinds.boiler, provider: BoilerProvider()) { entry in
-      BoilerWidgetView(entry: entry)
+    AppIntentConfiguration(
+      kind: WidgetKinds.boiler, intent: WidgetAppearanceIntent.self, provider: BoilerProvider()
+    ) { entry in
+      BoilerWidgetView(entry: entry).easyRemoteWidgetChrome(entry.appearance)
     }
     .configurationDisplayName("בוילר")
     .description("הפעלת הבוילר לזמן קצוב עם ספירה לאחור.")
