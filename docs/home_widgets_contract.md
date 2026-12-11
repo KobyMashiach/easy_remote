@@ -129,6 +129,17 @@ Tapping a device's open-area opens the app at `easyremote://device?entity=<entit
 | Grid | `com.example.easy_remote.widgets.GridWidgetReceiver` | `GridWidget` |
 | Boiler | `com.example.easy_remote.widgets.BoilerWidgetReceiver` | `BoilerWidget` |
 
+## Appearance (per placed widget, chosen natively — the Flutter app does not write it)
+Long-press on a widget opens the platform's widget settings with one choice:
+`light` (default, also when nothing is stored), `dark`, or `system` (follows the device's dark mode).
+
+- Android: `WidgetSettingsActivity` (the widget's configuration activity, `reconfigurable`) stores
+  `er_theme_<appWidgetId>` in `HomeWidgetPreferences`; the key is removed when the widget is deleted.
+- iOS: the widgets use `AppIntentConfiguration` with `WidgetAppearanceIntent.appearance`
+  (long-press → Edit Widget); WidgetKit stores the value, nothing is written to the App Group.
+
 ## Visual language
-Background `#F6F7F9`, cards `#FFFFFF`, radius 20, active accent `#FF7A1A` (warm orange, boiler/heat),
-on-state accent `#2F6BFF` (blue), text `#14161A`, secondary text `#6B7280`. Hebrew RTL labels.
+Light: background `#F6F7F9`, cards `#FFFFFF`, text `#14161A`, secondary text `#6B7280`.
+Dark: background `#14161A`, cards `#23262D`, text `#F4F5F7`, secondary text `#9CA3AF`.
+Both: radius 20, active accent `#FF7A1A` (warm orange, boiler/heat), on-state accent `#2F6BFF` (blue).
+Hebrew RTL labels.

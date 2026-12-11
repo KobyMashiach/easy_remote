@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Boiler widget countdown in the "follow the device" appearance. -->
+    <color name="widget_countdown_text">#FF14161A</color>
+</resources>

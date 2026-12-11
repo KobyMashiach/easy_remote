@@ -35,13 +35,13 @@ struct GridWidgetView: View {
         }
       }
     }
-    .easyRemoteWidgetChrome()
   }
 }
 
 private struct GridCard: View {
   let device: WidgetDevice
   let compact: Bool
+  @Environment(\.widgetTheme) private var theme
 
   var body: some View {
     let accent = DeviceState.accent(icon: device.icon, state: device.state)
@@ -59,7 +59,7 @@ private struct GridCard: View {
       Link(destination: DeepLink.device(device.entityId)) {
         Image(systemName: "arrow.up.left.square.fill")
           .font(.system(size: compact ? 16 : 18, weight: .semibold))
-          .foregroundStyle(Palette.secondary.opacity(0.7))
+          .foregroundStyle(theme.secondary.opacity(0.7))
           .frame(width: 30, height: 30)
           .contentShape(Rectangle())
       }
@@ -78,11 +78,11 @@ private struct GridCard: View {
           VStack(alignment: .leading, spacing: 1) {
             Text(device.name)
               .font(.caption.weight(.semibold))
-              .foregroundStyle(Palette.text)
+              .foregroundStyle(theme.text)
               .lineLimit(1)
             Text(DeviceState.label(device.state))
               .font(.caption2.weight(.medium))
-              .foregroundStyle(active ? accent : Palette.secondary)
+              .foregroundStyle(active ? accent : theme.secondary)
               .lineLimit(1)
           }
           Spacer(minLength: 18)
@@ -94,11 +94,11 @@ private struct GridCard: View {
           Spacer(minLength: 0)
           Text(device.name)
             .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Palette.text)
+            .foregroundStyle(theme.text)
             .lineLimit(1)
           Text(DeviceState.label(device.state))
             .font(.caption.weight(.medium))
-            .foregroundStyle(active ? accent : Palette.secondary)
+            .foregroundStyle(active ? accent : theme.secondary)
             .lineLimit(1)
         }
         .padding(12)
@@ -108,7 +108,7 @@ private struct GridCard: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     .background(
       RoundedRectangle(cornerRadius: Palette.cornerRadius, style: .continuous)
-        .fill(Palette.card)
+        .fill(theme.card)
     )
     .overlay(
       RoundedRectangle(cornerRadius: Palette.cornerRadius, style: .continuous)
@@ -120,11 +120,12 @@ private struct GridCard: View {
 
 struct GridWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(
+    AppIntentConfiguration(
       kind: WidgetKinds.grid,
+      intent: WidgetAppearanceIntent.self,
       provider: DevicesProvider(key: WidgetKeys.gridDevices, limit: 6)
     ) { entry in
-      GridWidgetView(entry: entry)
+      GridWidgetView(entry: entry).easyRemoteWidgetChrome(entry.appearance)
     }
     .configurationDisplayName("כרטיסי מכשירים")
     .description("רשת של שני טורים — הקשה על כרטיס מפעילה או מכבה.")

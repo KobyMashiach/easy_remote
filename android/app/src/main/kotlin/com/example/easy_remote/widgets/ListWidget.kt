@@ -34,15 +34,23 @@ import es.antonborri.home_widget.HomeWidgetGlanceWidgetReceiver
 
 class ListWidgetReceiver : HomeWidgetGlanceWidgetReceiver<ListWidget>() {
     override val glanceAppWidget = ListWidget()
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        WidgetStore.clearThemes(context, appWidgetIds)
+        super.onDeleted(context, appWidgetIds)
+    }
 }
 
 class ListWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = HomeWidgetGlanceStateDefinition()
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val appWidgetId = appWidgetIdOf(context, id)
         provideContent {
             val prefs = currentState<HomeWidgetGlanceState>().preferences
-            ListContent(WidgetStore.devices(prefs, WidgetStore.KEY_LIST, limit = 8), WidgetStore.backend(prefs))
+            WidgetThemed(prefs, appWidgetId) {
+                ListContent(WidgetStore.devices(prefs, WidgetStore.KEY_LIST, limit = 8), WidgetStore.backend(prefs))
+            }
         }
     }
 }
