@@ -60,6 +60,9 @@ internal data class WidgetBoiler(
     }
 }
 
+/** What a 1x1 shortcut button shows; anything but [IDLE] is only shown for a few seconds. */
+internal enum class ShortcutStatus { IDLE, WORKING, DONE, FAILED }
+
 internal object WidgetStore {
     const val KEY_BASE_URLS = "er_base_urls"
     const val KEY_TOKEN = "er_token"
@@ -68,6 +71,14 @@ internal object WidgetStore {
     const val KEY_BOILER = "er_boiler"
     const val KEY_BACKEND = "er_backend"
     const val KEY_TUYA = "er_tuya"
+    const val KEY_TAMI4 = "er_tami4"
+    const val KEY_TAMI4_SESSION = "er_tami4_session"
+    const val KEY_TAMI4_STATUS = "er_tami4_status"
+    const val KEY_TV = "er_tv"
+    const val KEY_TV_STATUS = "er_tv_status"
+
+    /** A status older than this is stale (the action died before clearing it). */
+    private const val SHORTCUT_STATUS_TTL_MS = 20_000L
 
     private val DEVICE_KEYS = listOf(KEY_LIST, KEY_GRID)
     private val writeLock = Mutex()
@@ -123,6 +134,64 @@ internal object WidgetStore {
                 ?.let { return it }
         }
         return boiler(prefs)?.takeIf { it.entityId == entityId }?.tuya
+    }
+
+    /**
+     * `er_tami4` holds the refresh token (from the app, and rewritten here when Strauss rotates
+     * it); `er_tami4_session` is this side's cache of the access token and the bar's id.
+     */
+    fun tami4Session(prefs: SharedPreferences): Tami4Session? {
+        val refreshToken = prefs.jsonObject(KEY_TAMI4)?.optStringOrNull("refresh_token") ?: return null
+        val cache = prefs.jsonObject(KEY_TAMI4_SESSION)
+        return Tami4Session(
+            refreshToken = refreshToken,
+            accessToken = cache?.optStringOrNull("access_token"),
+            expiresAtMs = cache?.optLongOrNull("expires_at_ms") ?: 0,
+            deviceId = cache?.optStringOrNull("device_id"),
+        )
+    }
+
+    fun saveTami4Session(context: Context, session: Tami4Session) {
+        prefs(context).edit()
+            .putString(KEY_TAMI4, JSONObject().put("refresh_token", session.refreshToken).toString())
+            .putString(
+                KEY_TAMI4_SESSION,
+                JSONObject()
+                    .put("access_token", session.accessToken ?: JSONObject.NULL)
+                    .put("expires_at_ms", session.expiresAtMs)
+                    .put("device_id", session.deviceId ?: JSONObject.NULL)
+                    .toString(),
+            )
+            .commit()
+    }
+
+    /** `er_tv`: `{mac}` of the TV to wake, as six bytes; null when absent or malformed. */
+    fun tvMac(prefs: SharedPreferences): ByteArray? =
+        prefs.jsonObject(KEY_TV)?.optStringOrNull("mac")?.let { WakeOnLan.parseMac(it) }
+
+    fun shortcutStatus(
+        prefs: SharedPreferences,
+        key: String,
+        now: Long = System.currentTimeMillis(),
+    ): ShortcutStatus {
+        val json = prefs.jsonObject(key) ?: return ShortcutStatus.IDLE
+        val at = json.optLongOrNull("at") ?: return ShortcutStatus.IDLE
+        if (now - at > SHORTCUT_STATUS_TTL_MS) return ShortcutStatus.IDLE
+        return ShortcutStatus.values().firstOrNull { it.name == json.optString("status") }
+            ?: ShortcutStatus.IDLE
+    }
+
+    fun setShortcutStatus(context: Context, key: String, status: ShortcutStatus) {
+        val editor = prefs(context).edit()
+        if (status == ShortcutStatus.IDLE) {
+            editor.remove(key)
+        } else {
+            editor.putString(
+                key,
+                JSONObject().put("status", status.name).put("at", System.currentTimeMillis()).toString(),
+            )
+        }
+        editor.commit()
     }
 
     fun baseUrls(prefs: SharedPreferences): List<String> {

@@ -417,7 +417,7 @@ class _Translations$widgets$en extends Translations$widgets$he {
 	@override String get title => 'Home screen widgets';
 	@override String get subtitle => 'Widgets talk to your server directly, even when the app is closed';
 	@override String get list => 'List widget';
-	@override String get listHint => 'Up to 8 devices with a power toggle';
+	@override String get listHint => 'Up to 8 devices · regular or compact (2 per row) list';
 	@override String get grid => 'Large tiles widget';
 	@override String get gridHint => 'Up to 6 cards, 2 per row';
 	@override String get single => 'Single device widget';
@@ -427,6 +427,20 @@ class _Translations$widgets$en extends Translations$widgets$he {
 	@override String selected({required Object n, required Object max}) => '${n}/${max} selected';
 	@override String get synced => 'Widgets updated';
 	@override String get howTo => 'Add the widget from your home screen\'s widget picker';
+	@override String get shortcuts => 'Quick buttons';
+	@override String get shortcutsHint => '1x1 widgets that work straight from the phone, no home server';
+	@override String get tami4 => 'Boil water · Tami4 Edge';
+	@override String get tami4Hint => 'A button that starts boiling on the bar';
+	@override String get tami4Token => 'Tami4 account refresh token';
+	@override String get tami4TokenNote => 'The token stays on this device and is only sent to Strauss\' servers. Strauss rotates it now and then, and the widget keeps up by itself.';
+	@override String get tv => 'Turn on TV · LG webOS';
+	@override String get tvHint => 'Wake-on-LAN on the home network';
+	@override String get tvMac => 'The TV\'s MAC address';
+	@override String get tvMacNote => 'Enable "Turn on via Wi-Fi" on the TV, and keep the phone on the same network.';
+	@override String get tvMacInvalid => 'Not a valid MAC address';
+	@override String get configured => 'Set up';
+	@override String get notConfigured => 'Not set up';
+	@override String get valueRequired => 'Required';
 }
 
 // Path: settings
@@ -1128,7 +1142,7 @@ extension on TranslationsEn {
 			'widgets.title' => 'Home screen widgets',
 			'widgets.subtitle' => 'Widgets talk to your server directly, even when the app is closed',
 			'widgets.list' => 'List widget',
-			'widgets.listHint' => 'Up to 8 devices with a power toggle',
+			'widgets.listHint' => 'Up to 8 devices · regular or compact (2 per row) list',
 			'widgets.grid' => 'Large tiles widget',
 			'widgets.gridHint' => 'Up to 6 cards, 2 per row',
 			'widgets.single' => 'Single device widget',
@@ -1138,6 +1152,20 @@ extension on TranslationsEn {
 			'widgets.selected' => ({required Object n, required Object max}) => '${n}/${max} selected',
 			'widgets.synced' => 'Widgets updated',
 			'widgets.howTo' => 'Add the widget from your home screen\'s widget picker',
+			'widgets.shortcuts' => 'Quick buttons',
+			'widgets.shortcutsHint' => '1x1 widgets that work straight from the phone, no home server',
+			'widgets.tami4' => 'Boil water · Tami4 Edge',
+			'widgets.tami4Hint' => 'A button that starts boiling on the bar',
+			'widgets.tami4Token' => 'Tami4 account refresh token',
+			'widgets.tami4TokenNote' => 'The token stays on this device and is only sent to Strauss\' servers. Strauss rotates it now and then, and the widget keeps up by itself.',
+			'widgets.tv' => 'Turn on TV · LG webOS',
+			'widgets.tvHint' => 'Wake-on-LAN on the home network',
+			'widgets.tvMac' => 'The TV\'s MAC address',
+			'widgets.tvMacNote' => 'Enable "Turn on via Wi-Fi" on the TV, and keep the phone on the same network.',
+			'widgets.tvMacInvalid' => 'Not a valid MAC address',
+			'widgets.configured' => 'Set up',
+			'widgets.notConfigured' => 'Not set up',
+			'widgets.valueRequired' => 'Required',
 			'settings.title' => 'Settings',
 			'settings.server' => 'Server',
 			'settings.status' => 'Status',

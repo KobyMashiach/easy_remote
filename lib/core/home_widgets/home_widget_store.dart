@@ -29,6 +29,16 @@ class HomeWidgetStore {
     '$_androidPackage.BoilerWidgetReceiver',
   );
 
+  static const compactWidget = (
+    'CompactWidget',
+    '$_androidPackage.CompactWidgetReceiver',
+  );
+  static const tami4Widget = (
+    'Tami4Widget',
+    '$_androidPackage.Tami4WidgetReceiver',
+  );
+  static const tvWidget = ('TvWidget', '$_androidPackage.TvWidgetReceiver');
+
   static bool get _supported =>
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
@@ -74,8 +84,44 @@ class HomeWidgetStore {
   Future<void> saveBoiler(Map<String, Object?>? boiler) =>
       _save('er_boiler', boiler == null ? null : jsonEncode(boiler));
 
+  /// Tami4 Edge quick button. The native side rewrites `er_tami4` when
+  /// Strauss rotates the token, and caches its session in `er_tami4_session`.
+  Future<void> saveTami4(String? refreshToken) async {
+    await _save(
+      'er_tami4',
+      refreshToken == null ? null : jsonEncode({'refresh_token': refreshToken}),
+    );
+    await _save('er_tami4_session', null);
+    await refresh(tami4Widget);
+  }
+
+  Future<bool> hasTami4() async => await _read('er_tami4') != null;
+
+  /// TV quick button: the MAC address the native side sends Wake-on-LAN to.
+  Future<void> saveTv(String? mac) async {
+    await _save('er_tv', mac == null ? null : jsonEncode({'mac': mac}));
+    await refresh(tvWidget);
+  }
+
+  Future<String?> tvMac() async {
+    final raw = await _read('er_tv');
+    if (raw == null) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      final mac = decoded is Map ? decoded['mac'] : null;
+      return mac is String && mac.isNotEmpty ? mac : null;
+    } on FormatException {
+      return null;
+    }
+  }
+
   Future<void> refreshAll() async {
-    for (final widget in [listWidget, gridWidget, boilerWidget]) {
+    for (final widget in [
+      listWidget,
+      gridWidget,
+      boilerWidget,
+      compactWidget,
+    ]) {
       await refresh(widget);
     }
   }
@@ -89,6 +135,17 @@ class HomeWidgetStore {
       );
     } catch (e) {
       debugPrint('HomeWidgetStore: refresh ${widget.$1} failed: $e');
+    }
+  }
+
+  Future<String?> _read(String key) async {
+    if (!_supported) return null;
+    try {
+      final value = await HomeWidget.getWidgetData<String>(key);
+      return value == null || value.isEmpty ? null : value;
+    } catch (e) {
+      debugPrint('HomeWidgetStore: read $key failed: $e');
+      return null;
     }
   }
 

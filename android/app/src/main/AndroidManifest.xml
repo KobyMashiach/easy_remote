@@ -83,6 +83,39 @@
                 android:resource="@xml/boiler_widget_info" />
         </receiver>
         <receiver
+            android:name=".widgets.CompactWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_compact_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/compact_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widgets.Tami4WidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_tami4_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tami4_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widgets.TvWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_tv_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tv_widget_info" />
+        </receiver>
+        <receiver
             android:name="es.antonborri.home_widget.HomeWidgetScheduledUpdateReceiver"
             android:exported="false">
             <intent-filter>
