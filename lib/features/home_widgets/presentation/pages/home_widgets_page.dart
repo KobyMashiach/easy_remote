@@ -15,6 +15,7 @@ import '../../../devices/presentation/bloc/devices_bloc.dart'
 import '../../../devices/presentation/widgets/device_picker_sheet.dart';
 import '../../data/models/widget_config_model.dart';
 import '../bloc/home_widgets_bloc.dart';
+import '../widgets/shortcuts_section.dart';
 
 /// Chooses what the three native home-screen widgets show.
 class HomeWidgetsPage extends StatelessWidget {
@@ -114,6 +115,7 @@ class HomeWidgetsPage extends StatelessWidget {
                     }
                   },
                 ),
+                const ShortcutsSection(),
                 const SizedBox(height: AppSpacing.md),
                 Row(
                   children: [

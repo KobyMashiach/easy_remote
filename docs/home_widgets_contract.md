@@ -20,6 +20,10 @@ All values are **strings** (JSON-encoded where noted).
 | `er_list_devices` | JSON `WidgetDevice[]` (≤ 8) | Devices for the **List** widget. |
 | `er_grid_devices` | JSON `WidgetDevice[]` (≤ 6) | Devices for the **2-column Grid** widget. |
 | `er_boiler` | JSON `WidgetBoiler` or absent | Device for the **Single-Device (Boiler)** widget. |
+| `er_tami4` | JSON `{refresh_token}` or absent | Tami4 Edge account for the **Tami4 boil** button. Written by the app when the user pastes a token, and **rewritten by the native side** whenever Strauss rotates it. |
+| `er_tami4_session` | JSON `{access_token, expires_at_ms, device_id}` or absent | Written **by the native side**: cached access token and the bar's id. The app clears it when the token changes. |
+| `er_tv` | JSON `{mac}` or absent | TV for the **TV on** button; `mac` as `AA:BB:CC:DD:EE:FF`. |
+| `er_tami4_status`, `er_tv_status` | JSON `{status, at}` or absent | Written **by the native side**: `WORKING`, `DONE` or `FAILED` with epoch ms, shown for a moment after a tap. Older than 20 s (or absent) = idle. |
 
 ### `WidgetDevice`
 ```json
@@ -117,6 +121,31 @@ Without `countdown_code`: open the app.
 `POST …/commands` body `{"commands":[{"code":"<countdown_code>","value":0},{"code":"<power_code>","value":false}]}`
 (leave out the countdown entry when there is no `countdown_code`). Write `state:"off"`, `ends_at:null`, `duration_ms:null`.
 
+## Compact list widget
+Shows `er_list_devices` (the List widget's devices, ≤ 8) two to a row, with no power pill.
+Tapping the icon badge runs the same **Toggle** as the List widget; the badge is coloured when the
+device is active and grey otherwise. Tapping the name opens the device (deep link).
+
+## Quick buttons (1x1) — independent of `er_backend`
+Both open the app until they are set up; after a tap they show a spinner, then ✓ or ✗ for ~2 s.
+
+### Tami4 Edge: boil water (Strauss cloud, unofficial API — same calls as Home Assistant's `tami4`)
+Signing in (SMS code + reCAPTCHA) is **not** implemented; the user supplies a refresh token.
+1. If there is no access token with more than 60 s left:
+   `POST https://authentication-prod.strauss-group.com/api/v1/auth/token/refresh`
+   header `X-Api-Key: <the Tami4 app's client key>`, body `{"refreshToken":"<token>"}` →
+   `accessToken` (JWT; its `exp` is the expiry) and `refreshToken` (store it when non-null: it rotates).
+   A body containing `Invalid refresh token`, or HTTP 401/403, means a new token must be entered.
+2. If `device_id` is not cached: `GET https://swelcustomers.strauss-water.com/api/v1/device`
+   (`Authorization: Bearer <accessToken>`) → the first element's `id`.
+3. `POST https://swelcustomers.strauss-water.com/api/v1/device/{device_id}/startBoiling` (empty body).
+   2xx, or 502 (already boiling), is success. On 401: refresh once and retry.
+
+### TV on (Wake-on-LAN, LG webOS with "Turn on via Wi-Fi" enabled)
+Magic packet = 6 × `0xFF` + the 6 MAC bytes × 16 (102 bytes), sent as UDP broadcast to ports 9 and 7,
+to every connected interface's broadcast address and to `255.255.255.255`, three times ~120 ms apart.
+Only works on the TV's own network; the TV sends no confirmation, so ✓ means "sent".
+
 ## Deep link
 Tapping a device's open-area opens the app at `easyremote://device?entity=<entity_id>`.
 - iOS: append `&homeWidget` (required by `home_widget` so the URL reaches `HomeWidget.widgetClicked`).
@@ -128,6 +157,9 @@ Tapping a device's open-area opens the app at `easyremote://device?entity=<entit
 | List | `com.example.easy_remote.widgets.ListWidgetReceiver` | `ListWidget` |
 | Grid | `com.example.easy_remote.widgets.GridWidgetReceiver` | `GridWidget` |
 | Boiler | `com.example.easy_remote.widgets.BoilerWidgetReceiver` | `BoilerWidget` |
+| Compact list | `com.example.easy_remote.widgets.CompactWidgetReceiver` | — (Android only) |
+| Tami4 boil | `com.example.easy_remote.widgets.Tami4WidgetReceiver` | — (Android only) |
+| TV on | `com.example.easy_remote.widgets.TvWidgetReceiver` | — (Android only) |
 
 ## Visual language
 Background `#F6F7F9`, cards `#FFFFFF`, radius 20, active accent `#FF7A1A` (warm orange, boiler/heat),

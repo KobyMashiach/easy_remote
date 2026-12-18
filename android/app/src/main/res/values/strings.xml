@@ -15,4 +15,15 @@
     <string name="widget_state_off">כבוי</string>
     <string name="widget_state_unavailable">לא זמין</string>
     <string name="widget_open_device">פתיחה באפליקציה</string>
+    <string name="widget_compact_name">רשימה צפופה</string>
+    <string name="widget_compact_description">2 מכשירים בשורה, לחיצה על האייקון מדליקה ומכבה</string>
+    <string name="widget_tami4_name">הרתחת מים · Tami4</string>
+    <string name="widget_tami4_description">כפתור שמרתיח מים בבר Tami4 Edge</string>
+    <string name="widget_tami4_label">הרתחה</string>
+    <string name="widget_tami4_done">מרתיח</string>
+    <string name="widget_tv_name">הדלקת טלוויזיה</string>
+    <string name="widget_tv_description">כפתור שמדליק את הטלוויזיה ברשת הביתית</string>
+    <string name="widget_tv_label">טלוויזיה</string>
+    <string name="widget_tv_done">נשלח</string>
+    <string name="widget_shortcut_failed">נכשל</string>
 </resources>
