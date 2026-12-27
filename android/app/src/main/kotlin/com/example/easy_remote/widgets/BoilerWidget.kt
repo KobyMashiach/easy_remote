@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -44,21 +45,29 @@ import es.antonborri.home_widget.HomeWidgetGlanceWidgetReceiver
 
 class BoilerWidgetReceiver : HomeWidgetGlanceWidgetReceiver<BoilerWidget>() {
     override val glanceAppWidget = BoilerWidget()
+
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        WidgetStore.clearThemes(context, appWidgetIds)
+        super.onDeleted(context, appWidgetIds)
+    }
 }
 
 class BoilerWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = HomeWidgetGlanceStateDefinition()
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val appWidgetId = appWidgetIdOf(context, id)
         provideContent {
             val prefs = currentState<HomeWidgetGlanceState>().preferences
             val boiler = WidgetStore.boiler(prefs)
-            if (boiler == null) {
-                Box(modifier = rootModifier()) {
-                    EmptyState(LocalContext.current.getString(R.string.widget_boiler_empty))
+            WidgetThemed(prefs, appWidgetId) {
+                if (boiler == null) {
+                    Box(modifier = rootModifier()) {
+                        EmptyState(LocalContext.current.getString(R.string.widget_boiler_empty))
+                    }
+                } else {
+                    BoilerContent(boiler, WidgetStore.backend(prefs))
                 }
-            } else {
-                BoilerContent(boiler, WidgetStore.backend(prefs))
             }
         }
     }
@@ -67,6 +76,7 @@ class BoilerWidget : GlanceAppWidget() {
 private val PRESET_MINUTES = listOf(30, 60, 90, 120)
 private const val RING_SIZE_DP = 116
 
+@Composable
 private fun rootModifier() = GlanceModifier
     .fillMaxSize()
     .shapeBackground(R.drawable.widget_shape_rounded, WidgetColors.Background)
@@ -106,20 +116,30 @@ private fun BoilerContent(boiler: WidgetBoiler, backend: Backend) {
         }
         Spacer(GlanceModifier.defaultWeight())
         Box(modifier = GlanceModifier.size(RING_SIZE_DP.dp), contentAlignment = Alignment.Center) {
+            // The track is drawn white and tinted, so its colour can follow the widget's theme.
             Image(
-                provider = ImageProvider(
-                    ringBitmap(context, if (running) boiler.remainingFraction(now) else 0f)
-                ),
+                provider = ImageProvider(ringBitmap(context, 1f, android.graphics.Color.WHITE)),
                 contentDescription = null,
                 modifier = GlanceModifier.fillMaxSize(),
+                colorFilter = ColorFilter.tint(WidgetColors.RingTrack),
             )
+            val fraction = if (running) boiler.remainingFraction(now) else 0f
+            if (fraction > 0f) {
+                Image(
+                    provider = ImageProvider(ringBitmap(context, fraction, RING_PROGRESS_COLOR)),
+                    contentDescription = null,
+                    modifier = GlanceModifier.fillMaxSize(),
+                )
+            }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = context.getString(R.string.widget_boiler_remaining),
                     style = textStyle(WidgetColors.SecondaryText, 11.sp),
                 )
                 if (running) {
-                    AndroidRemoteViews(remoteViews = countdownViews(context, remaining))
+                    AndroidRemoteViews(
+                        remoteViews = countdownViews(context, remaining, LocalWidgetPalette.current.countdownLayout)
+                    )
                 } else {
                     Text(
                         text = "00:00:00",
@@ -185,13 +205,14 @@ private fun PresetPill(minutes: Int, selected: Boolean, modifier: GlanceModifier
     }
 }
 
-private fun countdownViews(context: Context, remainingMs: Long) =
-    RemoteViews(context.packageName, R.layout.widget_boiler_countdown).apply {
+private fun countdownViews(context: Context, remainingMs: Long, layout: Int) =
+    RemoteViews(context.packageName, layout).apply {
         setChronometerCountDown(R.id.boiler_countdown, true)
         setChronometer(R.id.boiler_countdown, SystemClock.elapsedRealtime() + remainingMs, null, true)
     }
 
-private fun ringBitmap(context: Context, fraction: Float): Bitmap {
+/** An arc covering [fraction] of the ring (1 = the whole circle), drawn in [color]. */
+private fun ringBitmap(context: Context, fraction: Float, color: Int): Bitmap {
     val sizePx = (RING_SIZE_DP * context.resources.displayMetrics.density).toInt().coerceIn(64, 360)
     val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
     val stroke = sizePx * 0.085f
@@ -200,17 +221,10 @@ private fun ringBitmap(context: Context, fraction: Float): Bitmap {
         style = Paint.Style.STROKE
         strokeWidth = stroke
         strokeCap = Paint.Cap.ROUND
+        this.color = color
     }
-    Canvas(bitmap).apply {
-        paint.color = RING_TRACK_COLOR
-        drawArc(bounds, 0f, 360f, false, paint)
-        if (fraction > 0f) {
-            paint.color = RING_PROGRESS_COLOR
-            drawArc(bounds, -90f, 360f * fraction, false, paint)
-        }
-    }
+    Canvas(bitmap).drawArc(bounds, -90f, 360f * fraction.coerceIn(0f, 1f), false, paint)
     return bitmap
 }
 
-private const val RING_TRACK_COLOR = 0xFFFFE4D1.toInt()
 private const val RING_PROGRESS_COLOR = 0xFFFF7A1A.toInt()

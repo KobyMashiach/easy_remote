@@ -29,15 +29,73 @@ enum WidgetKinds {
   static let boiler = "BoilerWidget"
 }
 
+/// Colours that are the same in every appearance.
 enum Palette {
-  static let background = Color(hex: 0xF6F7F9)
-  static let card = Color(hex: 0xFFFFFF)
   static let heat = Color(hex: 0xFF7A1A)
   static let on = Color(hex: 0x2F6BFF)
-  static let text = Color(hex: 0x14161A)
-  static let secondary = Color(hex: 0x6B7280)
-  static let track = Color(hex: 0xE7E9EE)
   static let cornerRadius: CGFloat = 20
+}
+
+// MARK: - Appearance (chosen per widget: long-press → Edit Widget)
+
+enum WidgetAppearance: String, AppEnum {
+  case light
+  case dark
+  case system
+
+  static var typeDisplayRepresentation: TypeDisplayRepresentation = "מראה"
+  static var caseDisplayRepresentations: [WidgetAppearance: DisplayRepresentation] = [
+    .light: "בהיר",
+    .dark: "כהה",
+    .system: "לפי המכשיר",
+  ]
+}
+
+/// The configuration of every easyRemote widget. Light is the default, so widgets placed
+/// before the setting existed keep their look.
+struct WidgetAppearanceIntent: WidgetConfigurationIntent {
+  static var title: LocalizedStringResource = "מראה הווידג׳ט"
+  static var description = IntentDescription("בחירה בין מראה בהיר, כהה או לפי המכשיר.")
+
+  @Parameter(title: "מראה", default: .light)
+  var appearance: WidgetAppearance
+
+  init() {}
+}
+
+/// The colours that change between the light and the dark appearance.
+struct WidgetTheme {
+  let background: Color
+  let card: Color
+  let text: Color
+  let secondary: Color
+  let track: Color
+
+  static let light = WidgetTheme(
+    background: Color(hex: 0xF6F7F9), card: Color(hex: 0xFFFFFF), text: Color(hex: 0x14161A),
+    secondary: Color(hex: 0x6B7280), track: Color(hex: 0xE7E9EE))
+  static let dark = WidgetTheme(
+    background: Color(hex: 0x14161A), card: Color(hex: 0x23262D), text: Color(hex: 0xF4F5F7),
+    secondary: Color(hex: 0x9CA3AF), track: Color(hex: 0x32363F))
+
+  static func resolve(_ appearance: WidgetAppearance, system: ColorScheme) -> WidgetTheme {
+    switch appearance {
+    case .light: return .light
+    case .dark: return .dark
+    case .system: return system == .dark ? .dark : .light
+    }
+  }
+}
+
+private struct WidgetThemeKey: EnvironmentKey {
+  static let defaultValue = WidgetTheme.light
+}
+
+extension EnvironmentValues {
+  var widgetTheme: WidgetTheme {
+    get { self[WidgetThemeKey.self] }
+    set { self[WidgetThemeKey.self] = newValue }
+  }
 }
 
 extension Color {
@@ -563,13 +621,14 @@ struct DeviceIcon: View {
   let active: Bool
   let accent: Color
   var size: CGFloat = 36
+  @Environment(\.widgetTheme) private var theme
 
   var body: some View {
     ZStack {
-      Circle().fill(active ? accent.opacity(0.14) : Palette.background)
+      Circle().fill(active ? accent.opacity(0.14) : theme.background)
       Image(systemName: DeviceState.symbol(icon))
         .font(.system(size: size * 0.45, weight: .semibold))
-        .foregroundStyle(active ? accent : Palette.secondary)
+        .foregroundStyle(active ? accent : theme.secondary)
     }
     .frame(width: size, height: size)
   }
@@ -577,13 +636,15 @@ struct DeviceIcon: View {
 
 struct EmptyWidgetView: View {
   let message: String
+  @Environment(\.widgetTheme) private var theme
+
   var body: some View {
     VStack(spacing: 6) {
       Image(systemName: "house.fill").font(.title2).foregroundStyle(Palette.on)
       Text(message)
         .font(.footnote)
         .multilineTextAlignment(.center)
-        .foregroundStyle(Palette.secondary)
+        .foregroundStyle(theme.secondary)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
   }
@@ -607,11 +668,25 @@ struct IntentOrLink<Intent: AppIntent, Label: View>: View {
   }
 }
 
-extension View {
-  /// Common chrome: RTL, contract background.
-  func easyRemoteWidgetChrome() -> some View {
-    self
+/// Resolves the widget's appearance against the device's colour scheme and hands the result
+/// to every view inside through `\.widgetTheme`.
+private struct WidgetChrome: ViewModifier {
+  let appearance: WidgetAppearance
+  @Environment(\.colorScheme) private var colorScheme
+
+  func body(content: Content) -> some View {
+    let theme = WidgetTheme.resolve(appearance, system: colorScheme)
+    content
+      .environment(\.widgetTheme, theme)
       .environment(\.layoutDirection, .rightToLeft)
-      .containerBackground(for: .widget) { Palette.background }
+      .containerBackground(for: .widget) { theme.background }
+  }
+}
+
+extension View {
+  /// Common chrome: RTL, contract background, the chosen appearance. Apply it from outside the
+  /// widget's root view, so that view reads the theme too.
+  func easyRemoteWidgetChrome(_ appearance: WidgetAppearance) -> some View {
+    modifier(WidgetChrome(appearance: appearance))
   }
 }

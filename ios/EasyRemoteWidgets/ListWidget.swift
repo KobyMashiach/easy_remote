@@ -6,10 +6,11 @@ struct DevicesEntry: TimelineEntry {
   let date: Date
   let devices: [WidgetDevice]
   let configured: Bool
+  var appearance: WidgetAppearance = .light
 }
 
 /// Shared provider for the List and Grid widgets: reads one App Group key.
-struct DevicesProvider: TimelineProvider {
+struct DevicesProvider: AppIntentTimelineProvider {
   let key: String
   let limit: Int
 
@@ -26,25 +27,31 @@ struct DevicesProvider: TimelineProvider {
     DevicesEntry(date: Date(), devices: Array(Self.sample.prefix(limit)), configured: true)
   }
 
-  func getSnapshot(in context: Context, completion: @escaping (DevicesEntry) -> Void) {
+  func snapshot(for configuration: WidgetAppearanceIntent, in context: Context) async
+    -> DevicesEntry
+  {
     let devices = WidgetStore.devices(key, limit: limit)
     if context.isPreview && devices.isEmpty {
-      completion(placeholder(in: context))
-    } else {
-      completion(current())
+      var entry = placeholder(in: context)
+      entry.appearance = configuration.appearance
+      return entry
     }
+    return current(configuration.appearance)
   }
 
-  func getTimeline(in context: Context, completion: @escaping (Timeline<DevicesEntry>) -> Void) {
+  func timeline(for configuration: WidgetAppearanceIntent, in context: Context) async
+    -> Timeline<DevicesEntry>
+  {
     // The app (HomeWidget.updateWidget) and the intents trigger reloads.
-    completion(Timeline(entries: [current()], policy: .never))
+    Timeline(entries: [current(configuration.appearance)], policy: .never)
   }
 
-  private func current() -> DevicesEntry {
+  private func current(_ appearance: WidgetAppearance) -> DevicesEntry {
     DevicesEntry(
       date: Date(),
       devices: WidgetStore.devices(key, limit: limit),
-      configured: WidgetStore.isConfigured())
+      configured: WidgetStore.isConfigured(),
+      appearance: appearance)
   }
 }
 
@@ -52,6 +59,7 @@ struct DevicesProvider: TimelineProvider {
 
 struct ListWidgetView: View {
   let entry: DevicesEntry
+  @Environment(\.widgetTheme) private var theme
   @Environment(\.widgetFamily) private var family
 
   private var maxRows: Int { family == .systemLarge ? 8 : 3 }
@@ -65,7 +73,7 @@ struct ListWidgetView: View {
           if family == .systemLarge {
             Text("המכשירים שלי")
               .font(.subheadline.weight(.bold))
-              .foregroundStyle(Palette.text)
+              .foregroundStyle(theme.text)
               .frame(maxWidth: .infinity, alignment: .leading)
           }
           ForEach(entry.devices.prefix(maxRows)) { device in
@@ -75,13 +83,13 @@ struct ListWidgetView: View {
         }
       }
     }
-    .easyRemoteWidgetChrome()
   }
 }
 
 private struct ListRow: View {
   let device: WidgetDevice
   let height: CGFloat
+  @Environment(\.widgetTheme) private var theme
 
   var body: some View {
     let accent = DeviceState.accent(icon: device.icon, state: device.state)
@@ -92,11 +100,11 @@ private struct ListRow: View {
           VStack(alignment: .leading, spacing: 0) {
             Text(device.name)
               .font(.subheadline.weight(.semibold))
-              .foregroundStyle(Palette.text)
+              .foregroundStyle(theme.text)
               .lineLimit(1)
             Text(DeviceState.label(device.state))
               .font(.caption2)
-              .foregroundStyle(device.isActive ? accent : Palette.secondary)
+              .foregroundStyle(device.isActive ? accent : theme.secondary)
               .lineLimit(1)
           }
           Spacer(minLength: 0)
@@ -110,25 +118,26 @@ private struct ListRow: View {
       ) {
         Text(device.isActive ? "פועל" : "כבוי")
           .font(.caption.weight(.bold))
-          .foregroundStyle(device.isActive ? .white : Palette.secondary)
+          .foregroundStyle(device.isActive ? .white : theme.secondary)
           .frame(width: 58, height: height - 8)
           .background(
-            Capsule().fill(device.isActive ? accent : Palette.background))
+            Capsule().fill(device.isActive ? accent : theme.background))
       }
     }
     .padding(.horizontal, 10)
     .frame(height: height)
-    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.card))
+    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(theme.card))
   }
 }
 
 struct ListWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(
+    AppIntentConfiguration(
       kind: WidgetKinds.list,
+      intent: WidgetAppearanceIntent.self,
       provider: DevicesProvider(key: WidgetKeys.listDevices, limit: 8)
     ) { entry in
-      ListWidgetView(entry: entry)
+      ListWidgetView(entry: entry).easyRemoteWidgetChrome(entry.appearance)
     }
     .configurationDisplayName("רשימת מכשירים")
     .description("עד 8 מכשירים עם כפתור הפעלה וכיבוי מהיר.")

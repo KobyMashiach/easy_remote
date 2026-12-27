@@ -15,6 +15,21 @@ internal fun isActiveState(state: String) = state !in INACTIVE_STATES
 
 internal enum class Backend { HA, TUYA }
 
+/** Per-widget appearance, chosen in the widget's own settings screen. */
+internal enum class WidgetTheme(val id: String) {
+    LIGHT("light"),
+    DARK("dark"),
+    SYSTEM("system");
+
+    companion object {
+        /** Absent or unknown ⇒ [LIGHT], the look every widget had before the setting existed. */
+        fun fromId(id: String?): WidgetTheme {
+            val wanted = id?.trim()
+            return values().firstOrNull { it.id == wanted } ?: LIGHT
+        }
+    }
+}
+
 /** The optional per-row `tuya` object: how to reach the device through Tuya's cloud. */
 internal data class TuyaRef(
     val deviceId: String,
@@ -68,6 +83,7 @@ internal object WidgetStore {
     const val KEY_BOILER = "er_boiler"
     const val KEY_BACKEND = "er_backend"
     const val KEY_TUYA = "er_tuya"
+    private const val KEY_THEME_PREFIX = "er_theme_"
 
     private val DEVICE_KEYS = listOf(KEY_LIST, KEY_GRID)
     private val writeLock = Mutex()
@@ -102,6 +118,24 @@ internal object WidgetStore {
             durationMs = json.optLongOrNull("duration_ms"),
             tuya = json.tuyaRef(),
         )
+    }
+
+    /** `er_theme_<appWidgetId>`: the appearance of one placed widget. */
+    fun themeKey(appWidgetId: Int) = KEY_THEME_PREFIX + appWidgetId
+
+    fun theme(prefs: SharedPreferences, appWidgetId: Int): WidgetTheme =
+        WidgetTheme.fromId(prefs.getString(themeKey(appWidgetId), null))
+
+    fun setTheme(context: Context, appWidgetId: Int, theme: WidgetTheme) {
+        prefs(context).edit().putString(themeKey(appWidgetId), theme.id).commit()
+    }
+
+    /** Forgets the appearance of widgets that were removed from the home screen. */
+    fun clearThemes(context: Context, appWidgetIds: IntArray) {
+        if (appWidgetIds.isEmpty()) return
+        val editor = prefs(context).edit()
+        appWidgetIds.forEach { editor.remove(themeKey(it)) }
+        editor.apply()
     }
 
     /** `er_backend`: `tuya` selects the Tuya cloud; anything else (or absent) is Home Assistant. */
