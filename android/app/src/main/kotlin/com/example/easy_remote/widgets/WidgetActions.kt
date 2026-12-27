@@ -17,6 +17,7 @@ import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetScheduler
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
@@ -46,8 +47,56 @@ class BoilerPowerAction : ActionCallback {
     }
 }
 
+class Tami4BoilAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        DeviceController.boilTami4(context)
+    }
+}
+
+class TvWakeAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        DeviceController.wakeTv(context)
+    }
+}
+
 internal object DeviceController {
     private const val BOILER_TICK_MS = 5 * 60_000L
+    private const val SHORTCUT_RESULT_MS = 2_000L
+
+    /** Tami4 Edge: start boiling, straight against Strauss' cloud (no home backend involved). */
+    suspend fun boilTami4(context: Context) = withContext(Dispatchers.IO) {
+        val session = WidgetStore.tami4Session(WidgetStore.prefs(context)) ?: return@withContext
+        runShortcut(context, WidgetStore.KEY_TAMI4_STATUS, Tami4Widget()) {
+            Tami4Client(session) { WidgetStore.saveTami4Session(context, it) }.boil()
+        }
+    }
+
+    /** TV: Wake-on-LAN on the phone's own network. The TV never confirms it woke. */
+    suspend fun wakeTv(context: Context) = withContext(Dispatchers.IO) {
+        val mac = WidgetStore.tvMac(WidgetStore.prefs(context)) ?: return@withContext
+        runShortcut(context, WidgetStore.KEY_TV_STATUS, TvWidget()) { WakeOnLan.send(mac) }
+    }
+
+    /** Spinner while [block] runs, then its outcome for a moment, then back to the plain button. */
+    private suspend fun runShortcut(
+        context: Context,
+        statusKey: String,
+        widget: GlanceAppWidget,
+        block: () -> Unit,
+    ) {
+        WidgetStore.setShortcutStatus(context, statusKey, ShortcutStatus.WORKING)
+        refresh(context, widget)
+        val done = runOrNull(block) != null
+        WidgetStore.setShortcutStatus(
+            context,
+            statusKey,
+            if (done) ShortcutStatus.DONE else ShortcutStatus.FAILED,
+        )
+        refresh(context, widget)
+        delay(SHORTCUT_RESULT_MS)
+        WidgetStore.setShortcutStatus(context, statusKey, ShortcutStatus.IDLE)
+        refresh(context, widget)
+    }
 
     suspend fun toggle(context: Context, entityId: String) = withContext(Dispatchers.IO) {
         val prefs = WidgetStore.prefs(context)
@@ -216,6 +265,7 @@ internal object DeviceController {
         refresh(context, ListWidget())
         refresh(context, GridWidget())
         refresh(context, BoilerWidget())
+        refresh(context, CompactWidget())
     }
 
     private suspend fun refresh(context: Context, widget: GlanceAppWidget) {

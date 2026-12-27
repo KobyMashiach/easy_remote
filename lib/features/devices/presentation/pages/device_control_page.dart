@@ -1,10 +1,12 @@
 import '../../../../core/backend/active_backend.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_text_styles.dart';
 import '../../../../core/utils/i18n/strings.g.dart';
+import '../../../../core/utils/routing/routing.dart';
 import '../../../../core/widgets/app_sheet.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../timers/presentation/modal_bottom_sheet/timer_sheet.dart';
@@ -53,6 +55,11 @@ class DeviceControlPage extends StatelessWidget {
                 ],
               ),
               actions: [
+                IconButton(
+                  tooltip: t.nav.home,
+                  icon: const Icon(Icons.home_rounded),
+                  onPressed: () => context.go(Routing.home),
+                ),
                 if (entity != null &&
                     entity.isToggleable &&
                     ActiveBackend.canSchedule(

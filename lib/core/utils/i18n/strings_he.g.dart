@@ -832,8 +832,8 @@ class Translations$widgets$he {
 	/// he: 'ווידג'ט רשימה'
 	String get list => 'ווידג\'ט רשימה';
 
-	/// he: 'עד 8 מכשירים עם מתג הפעלה'
-	String get listHint => 'עד 8 מכשירים עם מתג הפעלה';
+	/// he: 'עד 8 מכשירים · רשימה רגילה או צפופה (2 בשורה)'
+	String get listHint => 'עד 8 מכשירים · רשימה רגילה או צפופה (2 בשורה)';
 
 	/// he: 'ווידג'ט ריבועים גדולים'
 	String get grid => 'ווידג\'ט ריבועים גדולים';
@@ -861,6 +861,48 @@ class Translations$widgets$he {
 
 	/// he: 'הוסף את הווידג'ט מתפריט הווידג'טים של מסך הבית'
 	String get howTo => 'הוסף את הווידג\'ט מתפריט הווידג\'טים של מסך הבית';
+
+	/// he: 'כפתורים מהירים'
+	String get shortcuts => 'כפתורים מהירים';
+
+	/// he: 'ווידג'טים של 1x1 שפועלים ישירות מהטלפון, בלי שרת בבית'
+	String get shortcutsHint => 'ווידג\'טים של 1x1 שפועלים ישירות מהטלפון, בלי שרת בבית';
+
+	/// he: 'הרתחת מים · Tami4 Edge'
+	String get tami4 => 'הרתחת מים · Tami4 Edge';
+
+	/// he: 'כפתור שמתחיל הרתחה בבר'
+	String get tami4Hint => 'כפתור שמתחיל הרתחה בבר';
+
+	/// he: 'Refresh token של חשבון Tami4'
+	String get tami4Token => 'Refresh token של חשבון Tami4';
+
+	/// he: 'הטוקן נשמר במכשיר בלבד ונשלח רק לשרתים של שטראוס. שטראוס מחליפה אותו מדי פעם, והווידג'ט מתעדכן לבד.'
+	String get tami4TokenNote => 'הטוקן נשמר במכשיר בלבד ונשלח רק לשרתים של שטראוס. שטראוס מחליפה אותו מדי פעם, והווידג\'ט מתעדכן לבד.';
+
+	/// he: 'הדלקת טלוויזיה · LG webOS'
+	String get tv => 'הדלקת טלוויזיה · LG webOS';
+
+	/// he: 'Wake-on-LAN ברשת הביתית'
+	String get tvHint => 'Wake-on-LAN ברשת הביתית';
+
+	/// he: 'כתובת MAC של הטלוויזיה'
+	String get tvMac => 'כתובת MAC של הטלוויזיה';
+
+	/// he: 'יש להפעיל בטלוויזיה את "הפעלה דרך Wi-Fi", והטלפון צריך להיות על אותה רשת.'
+	String get tvMacNote => 'יש להפעיל בטלוויזיה את "הפעלה דרך Wi-Fi", והטלפון צריך להיות על אותה רשת.';
+
+	/// he: 'כתובת MAC לא תקינה'
+	String get tvMacInvalid => 'כתובת MAC לא תקינה';
+
+	/// he: 'מוגדר'
+	String get configured => 'מוגדר';
+
+	/// he: 'לא מוגדר'
+	String get notConfigured => 'לא מוגדר';
+
+	/// he: 'שדה חובה'
+	String get valueRequired => 'שדה חובה';
 }
 
 // Path: settings
@@ -1912,7 +1954,7 @@ extension on Translations {
 			'widgets.title' => 'ווידג\'טים למסך הבית',
 			'widgets.subtitle' => 'הווידג\'טים פועלים ישירות מול השרת, גם כשהאפליקציה סגורה',
 			'widgets.list' => 'ווידג\'ט רשימה',
-			'widgets.listHint' => 'עד 8 מכשירים עם מתג הפעלה',
+			'widgets.listHint' => 'עד 8 מכשירים · רשימה רגילה או צפופה (2 בשורה)',
 			'widgets.grid' => 'ווידג\'ט ריבועים גדולים',
 			'widgets.gridHint' => 'עד 6 כרטיסים, 2 בשורה',
 			'widgets.single' => 'ווידג\'ט מכשיר בודד',
@@ -1922,6 +1964,20 @@ extension on Translations {
 			'widgets.selected' => ({required Object n, required Object max}) => '${n}/${max} נבחרו',
 			'widgets.synced' => 'הווידג\'טים עודכנו',
 			'widgets.howTo' => 'הוסף את הווידג\'ט מתפריט הווידג\'טים של מסך הבית',
+			'widgets.shortcuts' => 'כפתורים מהירים',
+			'widgets.shortcutsHint' => 'ווידג\'טים של 1x1 שפועלים ישירות מהטלפון, בלי שרת בבית',
+			'widgets.tami4' => 'הרתחת מים · Tami4 Edge',
+			'widgets.tami4Hint' => 'כפתור שמתחיל הרתחה בבר',
+			'widgets.tami4Token' => 'Refresh token של חשבון Tami4',
+			'widgets.tami4TokenNote' => 'הטוקן נשמר במכשיר בלבד ונשלח רק לשרתים של שטראוס. שטראוס מחליפה אותו מדי פעם, והווידג\'ט מתעדכן לבד.',
+			'widgets.tv' => 'הדלקת טלוויזיה · LG webOS',
+			'widgets.tvHint' => 'Wake-on-LAN ברשת הביתית',
+			'widgets.tvMac' => 'כתובת MAC של הטלוויזיה',
+			'widgets.tvMacNote' => 'יש להפעיל בטלוויזיה את "הפעלה דרך Wi-Fi", והטלפון צריך להיות על אותה רשת.',
+			'widgets.tvMacInvalid' => 'כתובת MAC לא תקינה',
+			'widgets.configured' => 'מוגדר',
+			'widgets.notConfigured' => 'לא מוגדר',
+			'widgets.valueRequired' => 'שדה חובה',
 			'settings.title' => 'הגדרות',
 			'settings.server' => 'שרת',
 			'settings.status' => 'מצב',

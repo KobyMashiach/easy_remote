@@ -4,6 +4,7 @@ import '../../../../core/home_widgets/home_widget_store.dart';
 import '../../../devices/domain/entities/device_kind.dart';
 import '../../../devices/domain/entities/ha_entity.dart';
 import '../../../devices/domain/repositories/devices_repository.dart';
+import '../../domain/entities/widget_shortcuts_entity.dart';
 import '../../domain/repositories/home_widgets_repository.dart';
 import '../datasources/widget_config_local_data_source.dart';
 import '../datasources/widget_snapshot.dart';
@@ -26,6 +27,19 @@ class HomeWidgetsRepositoryImpl implements HomeWidgetsRepository {
   @override
   Future<void> saveConfig(WidgetConfigModel config) =>
       localDataSource.saveConfig(config);
+
+  @override
+  Future<WidgetShortcutsEntity> getShortcuts() async => WidgetShortcutsEntity(
+    tami4Configured: await store.hasTami4(),
+    tvMac: await store.tvMac(),
+  );
+
+  @override
+  Future<void> saveTami4Token(String? refreshToken) =>
+      store.saveTami4(refreshToken);
+
+  @override
+  Future<void> saveTvMac(String? mac) => store.saveTv(mac);
 
   @override
   Future<void> sync(WidgetConfigModel config) async {
